@@ -20,17 +20,13 @@ fn main() {
     let pattern = "roygbv";
     let pattern_chars: Vec<_> = pattern.chars().collect();
     let mut moves: Vec<char> = Vec::new();
-    while letters_count.iter().any(|v| *v.1 > 0) {
-        let pattern_pos = current_pos % pattern.len();
-        //println!("At {current_pos} and counts {letters_count:?}");
-        
+    while letters_count.values().any(|&v| v > 0) {
         // The best letter is the current letter, otherwise its the one before it, otherwise the one before it (and so on)...
-        for i in 0..pattern.len() {
-            let best_candidate_pos = (current_pos - i) % pattern.len();
-            let best_candidate = pattern_chars[best_candidate_pos];
+        let (left, right) = pattern_chars.split_at(current_pos % pattern.len() + 1);
+        let candidates = left.iter().rev().chain(right.iter().rev());
+        for (i, &best_candidate) in candidates.enumerate() {
             if *letters_count.get(&best_candidate).unwrap_or(&0) > 0 {
-                let dist = (pattern.len() - i);
-                //println!("Found the best candidate {best_candidate} at a distance of {dist}");
+                let dist = pattern.len() - i;
                 current_pos += dist;
                 letters_count.entry(best_candidate).and_modify(|v| *v-=1);
                 moves.push(best_candidate);

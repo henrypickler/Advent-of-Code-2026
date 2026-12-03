@@ -1,9 +1,9 @@
-use std::{collections::HashMap, fs};
+use std::{cmp::Reverse, collections::HashMap, fs};
 
 fn main() {
     let path = "Day 1/P1/input.txt";
     let data = fs::read_to_string(path).expect("Expected file");
-    let lines = data.split("\n");
+    let lines = data.lines();
 
     let mut counts: HashMap<u32, u32> = HashMap::new();
     for line in lines {
@@ -13,11 +13,11 @@ fn main() {
 
     let mut biggest_counts: Vec<_> = 
         counts
-        .iter()
-        .map(|(&key, &val)| (key, val))
+        .into_iter()
         .collect();
 
-    biggest_counts.sort_by(|a, b| a.1.cmp(&b.1).reverse());
+    
+    biggest_counts.sort_by_key(|a| Reverse(a.1));
 
     println!("{biggest_counts:?}");
     
