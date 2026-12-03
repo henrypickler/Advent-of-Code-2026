@@ -4,3 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+
+[[bin]]
+name = "day1_p1"
+path = "Day 1/P1/src/main.rs"
+
+[[bin]]
+name = "day1_p2"
+path = "Day 1/P2/src/main.rs"
