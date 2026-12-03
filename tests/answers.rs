@@ -1,0 +1,39 @@
+use std::process::Command;
+
+fn check(bin_path: &str, expected: &str) {
+    let output = Command::new(bin_path)
+        .output()
+        .expect("Failed to run binary");
+
+    assert!(
+        output.status.success(),
+        "binary exited with error:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+
+    assert_eq!(stdout.trim(), expected);
+}
+
+
+macro_rules! aoc_tests {
+    ($($name:ident => $expected:expr),* $(,)?) => {
+        $(
+            #[test]
+            fn $name() {
+                check(
+                    env!(concat!("CARGO_BIN_EXE_", stringify!($name))),
+                    $expected,
+                );
+            }
+        )*
+    };
+}
+
+aoc_tests! {
+    day1_p1 => "273992372",
+    day1_p2 => "100606968",
+    day2_p1 => "3790",
+    day2_p2 => "6409",
+}

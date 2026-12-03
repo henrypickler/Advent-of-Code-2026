@@ -1,6 +1,9 @@
 use std::{cmp::Reverse, collections::HashMap, fs};
+use log::debug;
 
 fn main() {
+    env_logger::init();
+
     let path = "Day 1/P1/input.txt";
     let data = fs::read_to_string(path).expect("Expected file");
     let lines = data.lines();
@@ -19,10 +22,10 @@ fn main() {
     
     biggest_counts.sort_by_key(|a| Reverse(a.1));
 
-    println!("{biggest_counts:?}");
+    debug!("{biggest_counts:?}");
     
     let multiplication: u32 = biggest_counts[0].0
         * biggest_counts[1].0
         * biggest_counts[2].0;
-    println!("The result is: {multiplication}");
+    println!("{multiplication}");
 }

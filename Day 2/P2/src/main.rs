@@ -1,6 +1,9 @@
 use std::{collections::HashMap, fs};
+use log::debug;
 
 fn main() {
+    env_logger::init();
+
     let path = "Day 2/P2/input.txt";
     let data = fs::read_to_string(path).expect("Expected file");
 
@@ -14,7 +17,7 @@ fn main() {
             counts
             }
     );
-    println!("Counts: {letters_count:?}");
+    debug!("Counts: {letters_count:?}");
 
     let mut current_pos = 0;
     let pattern = "roygbv";
@@ -34,7 +37,8 @@ fn main() {
             }
         }
     }
-    println!("{letters_count:?}");
+    debug!("{letters_count:?}");
     let moves_str = moves.into_iter().collect::<String>();
-    println!("Moved a total of: {current_pos} and final path was {moves_str}");
+    debug!("Moved a total of: {current_pos} and final path was {moves_str}");
+    println!("{current_pos}");
 }

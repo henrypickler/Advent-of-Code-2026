@@ -1,6 +1,9 @@
 use std::fs;
+use log::debug;
 
 fn main() {
+    env_logger::init();
+
     let path = "Day 2/P1/input.txt";
     let data = fs::read_to_string(path).expect("Expected file");
 
@@ -16,7 +19,8 @@ fn main() {
             (pattern_len - pos_in_pattern) + n
         };
         pos += delta;
-        println!("Got {letter}, moved {delta} now at {pos}");
+        debug!("Got {letter}, moved {delta} now at {pos}");
     }
+
     println!("{pos}");
 }
