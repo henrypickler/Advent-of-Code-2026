@@ -3,7 +3,7 @@ use log::debug;
 
 const TREE_SYMBOL: char = '#';
 
-fn _build_tree_hashset(data: &String) -> (HashSet<(usize, usize)>, usize, usize) {
+fn _build_tree_hashset(data: &str) -> (HashSet<(usize, usize)>, usize, usize) {
     let mut trees: HashSet<(usize, usize)> = HashSet::new();
     let mut max_x = 0;
     let mut max_y = 0;
@@ -23,12 +23,12 @@ fn _build_tree_hashset(data: &String) -> (HashSet<(usize, usize)>, usize, usize)
 fn solve() -> String {
     let path = "Day 3/P1/input.txt";
     let data = fs::read_to_string(path).expect("Expected file");
-    // I'll do the direct approach: loop over all #
-    // For this I'll first store all # positions in a Hashset
+    // We'll do the direct approach: loop over all #
+    // For this we'll first store all # positions in a Hashset
     let (trees, max_x, max_y) = _build_tree_hashset(&data);
     let max_size = max(max_x, max_y)+1;
 
-    // Now I can loop over each tree and check if any of them have a corresponding square
+    // Now we can loop over each tree and check if any of them have a corresponding square
     let mut total_squares = 0;
     for (x, y) in trees.iter() {
         debug!("Checking ({x}, {y})");
@@ -43,7 +43,7 @@ fn solve() -> String {
         }
     }
 
-    return total_squares.to_string()
+    total_squares.to_string()
 }
 
 fn main() {
