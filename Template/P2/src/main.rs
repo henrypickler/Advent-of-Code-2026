@@ -6,7 +6,7 @@ fn solve() -> String {
     let path = "Day N/P2/input.txt";
     let data = fs::read_to_string(path).expect("Expected file");
 
-    return "".to_string()
+    "".to_string()
 }
 
 fn main() {
