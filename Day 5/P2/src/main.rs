@@ -7,7 +7,7 @@ enum MicrowaveOperations {
     PushDigit(u32),
     Multiply(u32),
     DivFloor(u32),
-    ReplaceDigits((char, char)),
+    ReplaceDigits(char, char),
     ToOctal,
     Backspace
 }
@@ -18,7 +18,7 @@ impl MicrowaveOperations {
             MicrowaveOperations::PushDigit(y) => x*10 + y,
             MicrowaveOperations::Multiply(y) => x*y,
             MicrowaveOperations::DivFloor(y) => x/y,
-            MicrowaveOperations::ReplaceDigits((from, to)) => {
+            MicrowaveOperations::ReplaceDigits(from, to) => {
                 let res = x
                     .to_string()
                     .replace(from, &to.to_string());
@@ -40,18 +40,18 @@ fn solve() -> String {
     //     MicrowaveOperations::PushDigit(9),
     //     MicrowaveOperations::Multiply(9),
     //     MicrowaveOperations::DivFloor(2),
-    //     MicrowaveOperations::ReplaceDigits(('1', '9')),
+    //     MicrowaveOperations::ReplaceDigits('1', '9'),
     //     MicrowaveOperations::ToOctal,
     //     MicrowaveOperations::Backspace
     // ];
 
     // Big [0->7] [/2] [1] [*8] [1->9] [oct] [*7] [bksp] [3]
     let available_operations = [
-        MicrowaveOperations::ReplaceDigits(('0', '7')),
+        MicrowaveOperations::ReplaceDigits('0', '7'),
         MicrowaveOperations::DivFloor(2),
         MicrowaveOperations::PushDigit(1),
         MicrowaveOperations::Multiply(8),
-        MicrowaveOperations::ReplaceDigits(('1', '9')),
+        MicrowaveOperations::ReplaceDigits('1', '9'),
         MicrowaveOperations::ToOctal,
         MicrowaveOperations::Multiply(7),
         MicrowaveOperations::Backspace,
@@ -75,16 +75,14 @@ fn solve() -> String {
                 if result >= 10_000 {
                     result = val;
                 }
-                let already_in = seen_values.contains(&result);
-                if !already_in {
-                    seen_values.insert(result);
+                if !seen_values.insert(result) {
                     debug!{"Added {op:?} on val {val} and got {result}"};
                 }
             }
         }
 
         all_seen_values.extend(seen_values.iter());
-        if seen_values.intersection(&previous_values).collect::<Vec<&u32>>().len() == seen_values.len() {
+        if seen_values.is_subset(&previous_values) {
             debug!("No new numbers at iteration {i}");
             break
         }
