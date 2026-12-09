@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 env_logger = "0.11.12"
 log = "0.4.35"
+regex = "1.13.2"
 
 [[bin]]
 name = "day1_p1"
@@ -46,3 +47,11 @@ path = "Day 5/P1/src/main.rs"
 [[bin]]
 name = "day5_p2"
 path = "Day 5/P2/src/main.rs"
+
+[[bin]]
+name = "day6_p1"
+path = "Day 6/P1/src/main.rs"
+
+[[bin]]
+name = "day6_p2"
+path = "Day 6/P2/src/main.rs"
