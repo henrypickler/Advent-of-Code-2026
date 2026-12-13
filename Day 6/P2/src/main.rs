@@ -1,6 +1,44 @@
-use std::{collections::{HashMap, HashSet, VecDeque}, fs, hash::Hash};
+use std::{collections::{HashMap, HashSet, VecDeque}, fs};
 use log::debug;
 use regex::Regex;
+
+#[derive(Hash, Copy, Clone, Debug, PartialEq, Eq)]
+enum Direction {
+    Up,
+    Left,
+    Down,
+    Right
+}
+
+impl Direction {
+    fn all() -> [Direction; 4] {
+        [Direction::Up, Direction::Left, Direction::Down, Direction::Right]
+    }
+
+    fn vertical() -> [Direction; 2] {
+        [Direction::Up, Direction::Down]
+    }
+
+    fn horizontal() -> [Direction; 2] {
+        [Direction::Left, Direction::Right]
+    }
+
+    fn is_vertical(&self) -> bool {
+        Direction::vertical().contains(&self)
+    }
+    fn is_horizontal(&self) -> bool {
+        Direction::horizontal().contains(&self)
+    }
+
+    fn opposite(self) -> Self {
+        match self {
+            Direction::Up => Direction::Down,
+            Direction::Left => Direction::Right,
+            Direction::Down => Direction::Up,
+            Direction::Right => Direction::Left,
+        }
+    }
+}
 
 #[derive(Copy, Clone, Debug, PartialEq, Default)]
 enum Neighbor {
@@ -10,22 +48,23 @@ enum Neighbor {
     Undefined
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct Node {
     id: u32,
     neighbors: HashSet<u32>,
-    up: Neighbor,
-    left: Neighbor,
-    down: Neighbor,
-    right: Neighbor,
+    positioned_neighbors: HashMap<Direction, Neighbor>,
 }
 
 impl Node {
     fn new_with_neighbors(id: u32, neighbors: HashSet<u32>) -> Self {
+        let mut positioned_neighbors = HashMap::new();
+        for dir in Direction::all() {
+            positioned_neighbors.insert(dir, Neighbor::Undefined);
+        }
         Node {
             id,
             neighbors,
-            ..Default::default()
+            positioned_neighbors: positioned_neighbors,
         }
     }
 
@@ -34,15 +73,16 @@ impl Node {
     }
 
     fn knows_all(&self) -> bool {
-        [self.left, self.up, self.right, self.down].iter().all(
-            |&x| x != Neighbor::Undefined
+        self.positioned_neighbors.iter().all(
+            |(_, &x)| x != Neighbor::Undefined
         )
     }
 
     fn neighbors(&self) -> Vec<Neighbor> {
-        [self.up, self.left, self.down, self.right]
-            .into_iter()
-            .filter(|&x| x != Neighbor::Wall)
+        self.positioned_neighbors
+            .values()
+            .filter(|&&x| x != Neighbor::Wall)
+            .copied()
             .collect()
     }
 
@@ -55,6 +95,15 @@ impl Node {
                 }
             )
             .collect()
+    }
+
+    fn find_positioned_neighbor(&self, id: u32) -> Option<Direction> {
+        for (&dir, &neighbor) in &self.positioned_neighbors {
+            if let Neighbor::Node(other_id) = neighbor && other_id == id {
+                return Some(dir)
+            }   
+        }
+        None
     }
 
     fn unknown_neighbors(&self) -> Vec<u32> {
@@ -238,14 +287,14 @@ fn solve() -> String {
     debug!("Found corner {corner_id}");
     let corner_down_id = corner_neighbors.next().expect("Expected at least two neighbors in corner");
     let corner_right_id = corner_neighbors.next().expect("Expected at least two neighbors in corner");
-    corner.down = Neighbor::Node(corner_down_id);
-    corner.right = Neighbor::Node(corner_right_id);
-    corner.up = Neighbor::Wall;
-    corner.left = Neighbor::Wall;
+    corner.positioned_neighbors.insert(Direction::Down, Neighbor::Node(corner_down_id));
+    corner.positioned_neighbors.insert(Direction::Right, Neighbor::Node(corner_right_id));
+    corner.positioned_neighbors.insert(Direction::Up, Neighbor::Wall);
+    corner.positioned_neighbors.insert(Direction::Left, Neighbor::Wall);
     let mut corner_down = nodes.remove(&corner_down_id).unwrap();
-    corner_down.up = Neighbor::Node(corner.id);
+    corner_down.positioned_neighbors.insert(Direction::Up, Neighbor::Node(corner.id));
     let mut corner_right = nodes.remove(&corner_right_id).unwrap();
-    corner_right.left = Neighbor::Node(corner.id);
+    corner_right.positioned_neighbors.insert(Direction::Left, Neighbor::Node(corner.id));
 
     nodes.insert(corner_id, corner);
     nodes.insert(corner_down_id, corner_down);
@@ -274,25 +323,12 @@ fn solve() -> String {
                 if test_neighbor(&positioned, &center, &unpositioned) == NeighborTest::Colinear {
                     debug!("Found a colinear with \n{positioned:?}, \n{center:?}, \n{unpositioned:?}");
                     // If the positioned is in direction +d, then the unpositioned must be in -d
-                    if positioned.right == Neighbor::Node(center_id) {
-                        debug!("Center is to the right of positioned!");
-                        center.right = Neighbor::Node(unpositioned_id);
-                        unpositioned.left = Neighbor::Node(center.id);
-                    }
-                    if positioned.up == Neighbor::Node(center_id) {
-                        debug!("Center is up to the of positioned!");
-                        center.up = Neighbor::Node(unpositioned_id);
-                        unpositioned.down = Neighbor::Node(center.id);
-                    }
-                    if positioned.left == Neighbor::Node(center_id) {
-                        debug!("Center is to the left of positioned!");
-                        center.left = Neighbor::Node(unpositioned_id);
-                        unpositioned.right = Neighbor::Node(center.id);
-                    }
-                    if positioned.down == Neighbor::Node(center_id) {
-                        debug!("Center is down to the positioned!");
-                        center.down = Neighbor::Node(unpositioned_id);
-                        unpositioned.up = Neighbor::Node(center.id);
+                    for d in Direction::all() {
+                        if positioned.positioned_neighbors[&d] == Neighbor::Node(center_id) {
+                            debug!("Center is {d:?} of positioned");
+                            center.positioned_neighbors.insert(d, Neighbor::Node(unpositioned_id));
+                            unpositioned.positioned_neighbors.insert(d.opposite(),  Neighbor::Node(center.id));
+                        }
                     }
                 }
                 nodes.insert(positioned_id, positioned);
@@ -307,21 +343,43 @@ fn solve() -> String {
         // We need to assign the walls
         for positioned_id in center.known_neighbors() {
             let positioned = nodes.get(&positioned_id).unwrap();
-            if [center.left, center.right].contains(&Neighbor::Node(positioned.id)) && positioned.up == Neighbor::Wall { center.up = Neighbor::Wall };
-            if [center.up, center.down].contains(&Neighbor::Node(positioned.id)) && positioned.right == Neighbor::Wall { center.right = Neighbor::Wall };
-            if [center.left, center.right].contains(&Neighbor::Node(positioned.id)) && positioned.down == Neighbor::Wall { center.down = Neighbor::Wall };
-            if [center.up, center.down].contains(&Neighbor::Node(positioned.id)) && positioned.left == Neighbor::Wall { center.left = Neighbor::Wall };
+            if let Some(dir) = center.find_positioned_neighbor(positioned.id) {
+                if dir.is_vertical() {
+                    if positioned.positioned_neighbors[&Direction::Right] == Neighbor::Wall {
+                        center.positioned_neighbors.insert(Direction::Right, Neighbor::Wall);
+                    }
+                    if positioned.positioned_neighbors[&Direction::Left] == Neighbor::Wall {
+                        center.positioned_neighbors.insert(Direction::Left, Neighbor::Wall);
+                    }
+                }
+                if dir.is_horizontal() {
+                    if positioned.positioned_neighbors[&Direction::Up] == Neighbor::Wall {
+                        center.positioned_neighbors.insert(Direction::Up, Neighbor::Wall);
+                    }
+                    if positioned.positioned_neighbors[&Direction::Down] == Neighbor::Wall {
+                        center.positioned_neighbors.insert(Direction::Down, Neighbor::Wall);
+                    }
+                }
+            }
         }
         debug!("After walls {center:?}");
 
         // If it is a corner there is one extra wall to put
         if center.is_corner() {
-            if [center.left, center.right].contains(&Neighbor::Wall) {
-                if center.up == Neighbor::Undefined {center.up = Neighbor::Wall}
-                if center.down == Neighbor::Undefined {center.down = Neighbor::Wall}
-            } else if [center.up, center.down].contains(&Neighbor::Wall) {
-                if center.left == Neighbor::Undefined {center.left = Neighbor::Wall}
-                if center.right == Neighbor::Undefined {center.right = Neighbor::Wall}
+            if [center.positioned_neighbors[&Direction::Left], center.positioned_neighbors[&Direction::Right]].contains(&Neighbor::Wall) {
+                if center.positioned_neighbors[&Direction::Up] == Neighbor::Undefined {
+                    center.positioned_neighbors.insert(Direction::Up, Neighbor::Wall);
+                }
+                if center.positioned_neighbors[&Direction::Down] == Neighbor::Undefined {
+                    center.positioned_neighbors.insert(Direction::Down, Neighbor::Wall);
+                }
+            } else if [center.positioned_neighbors[&Direction::Up], center.positioned_neighbors[&Direction::Down]].contains(&Neighbor::Wall) {
+                if center.positioned_neighbors[&Direction::Left] == Neighbor::Undefined {
+                    center.positioned_neighbors.insert(Direction::Left, Neighbor::Wall);
+                }
+                if center.positioned_neighbors[&Direction::Right] == Neighbor::Undefined {
+                    center.positioned_neighbors.insert(Direction::Right, Neighbor::Wall);
+                }
             }
         }
 
@@ -330,21 +388,21 @@ fn solve() -> String {
         // Now there should be at most one unpositioned node and it should fit right in the last available slot
         if let Some(&last_unpositioned_id) = center.unknown_neighbors().first() {
             let mut last_unpositioned = nodes.remove(&last_unpositioned_id).unwrap();
-            if center.right == Neighbor::Undefined {
-                center.right = Neighbor::Node(last_unpositioned_id);
-                last_unpositioned.left = Neighbor::Node(center.id);
+            if center.positioned_neighbors[&Direction::Right] == Neighbor::Undefined {
+                center.positioned_neighbors.insert(Direction::Right, Neighbor::Node(last_unpositioned_id));
+                last_unpositioned.positioned_neighbors.insert(Direction::Left, Neighbor::Node(center.id));
             }
-            if center.up == Neighbor::Undefined {
-                center.up = Neighbor::Node(last_unpositioned_id);
-                last_unpositioned.down = Neighbor::Node(center.id);
+            if center.positioned_neighbors[&Direction::Up] == Neighbor::Undefined {
+                center.positioned_neighbors.insert(Direction::Up, Neighbor::Node(last_unpositioned_id));
+                last_unpositioned.positioned_neighbors.insert(Direction::Down, Neighbor::Node(center.id));
             }
-            if center.left == Neighbor::Undefined {
-                center.left = Neighbor::Node(last_unpositioned_id);
-                last_unpositioned.right = Neighbor::Node(center.id);
+            if center.positioned_neighbors[&Direction::Left] == Neighbor::Undefined {
+                center.positioned_neighbors.insert(Direction::Left, Neighbor::Node(last_unpositioned_id));
+                last_unpositioned.positioned_neighbors.insert(Direction::Right, Neighbor::Node(center.id));
             }
-            if center.down == Neighbor::Undefined {
-                center.down = Neighbor::Node(last_unpositioned_id);
-                last_unpositioned.up = Neighbor::Node(center.id);
+            if center.positioned_neighbors[&Direction::Down] == Neighbor::Undefined {
+                center.positioned_neighbors.insert(Direction::Down, Neighbor::Node(last_unpositioned_id));
+                last_unpositioned.positioned_neighbors.insert(Direction::Up, Neighbor::Node(center.id));
             }
             nodes.insert(last_unpositioned_id, last_unpositioned);
         }
@@ -367,12 +425,12 @@ fn solve() -> String {
     let mut x = 0;
     let mut y = 0;
     loop {
-        if let Neighbor::Node(id) = current_node.right {
+        if let Neighbor::Node(id) = current_node.positioned_neighbors[&Direction::Right] {
             debug!("Right {id}");
             x += 1;
             pos.insert(id, (x, y));
             current_node = nodes.get(&id).unwrap();
-        } else if let Neighbor::Node(id) = line_start_node.down {
+        } else if let Neighbor::Node(id) = line_start_node.positioned_neighbors[&Direction::Down] {
             debug!("Down {id}");
             x = 0;
             y += 1;
