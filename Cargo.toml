@@ -55,3 +55,15 @@ path = "Day 6/P1/src/main.rs"
 [[bin]]
 name = "day6_p2"
 path = "Day 6/P2/src/main.rs"
+
+[[bin]]
+name = "day7_p1"
+path = "Day 7/P1/src/main.rs"
+
+[[bin]]
+name = "day7_p2"
+path = "Day 7/P2/src/main.rs"
+
+[[bin]]
+name = "day8_p1"
+path = "Day 8/P1/src/main.rs"
