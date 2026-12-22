@@ -46,4 +46,5 @@ aoc_tests! {
     day6_p2 => "(30, 40)",
     day7_p1 => "13156,13841",
     day8_p1 => "fqphvmkbmfbhvmfq",
+    day8_p2 => "mkbqphhbfmkbqpmv",
 }
